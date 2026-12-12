@@ -5,6 +5,7 @@
 #include "dsp.h"
 #include "ui.h"
 
+#include <alsa/asoundlib.h>
 #include <ncurses.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,7 +32,7 @@ int main(void) {
     static float ring[FFT_N], win[FFT_N];
     static cpx spec[FFT_N];
     float *bars = NULL, *smooth = NULL;
-    int last_cols = 0;
+    int last_cols = 0, err = 0;
 
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
@@ -66,7 +67,9 @@ int main(void) {
             last_cols = cols;
         }
 
-        if (audio_read(&cap, pcm, HOP, &g_stop) <= 0) break;
+        int got = audio_read(&cap, pcm, HOP, &g_stop);
+        if (got < 0) err = got;
+        if (got < HOP) break;
 
         memmove(ring, ring + HOP, (FFT_N - HOP) * sizeof(*ring));
         for (int i = 0; i < HOP; i++)
@@ -94,5 +97,9 @@ int main(void) {
     audio_close(&cap);
     free(bars);
     free(smooth);
+    if (err < 0) {
+        fprintf(stderr, "wave: capture failed: %s\n", snd_strerror(err));
+        return 1;
+    }
     return 0;
 }
