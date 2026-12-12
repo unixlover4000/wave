@@ -67,6 +67,8 @@ static float to_level(float p) {
 void dsp_bands(const cpx *spec, int n, unsigned rate, float *bars, int cols) {
     int top = n / 2 - 1;
     float fmax = (float)rate * 0.5f * 0.95f;
+    /* Peak bin magnitude of a full-scale sine under a Hann window (0 dB). */
+    float ref = (float)(n - 1) / 4.0f;
 
     for (int x = 0; x < cols; x++) {
         float f0 = FMIN * powf(fmax / FMIN, (float)x / (float)cols);
@@ -85,6 +87,6 @@ void dsp_bands(const cpx *spec, int n, unsigned rate, float *bars, int cols) {
             acc += power(spec[k]);
             count++;
         }
-        bars[x] = to_level(count > 0 ? acc / (float)count : 0.0f);
+        bars[x] = to_level(count > 0 ? acc / (float)count / (ref * ref) : 0.0f);
     }
 }

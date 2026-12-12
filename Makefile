@@ -9,6 +9,10 @@ wave: $(SRC) $(wildcard src/*.h)
 	$(CC) $(CFLAGS) $(SRC) -o $@ $(LDFLAGS) $(LDLIBS)
 
 clean:
-	rm -f wave
+	rm -f wave test_dsp
 
-.PHONY: clean
+.PHONY: clean test
+
+test: tests/test_dsp.c src/dsp.c src/dsp.h
+	$(CC) $(CFLAGS) tests/test_dsp.c src/dsp.c -o test_dsp -lm
+	./test_dsp
