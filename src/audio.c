@@ -40,14 +40,19 @@ void audio_open(capture_t *cap, const char *device, unsigned rate) {
 int audio_read(capture_t *cap, int16_t *dst, int frames,
                const volatile sig_atomic_t *stop) {
     int got = 0;
+    int failures = 0;
     while (got < frames && !*stop) {
         snd_pcm_sframes_t r =
             snd_pcm_readi(cap->handle, dst + got, (snd_pcm_uframes_t)(frames - got));
         if (r == -EAGAIN) continue;
         if (r < 0) {
-            snd_pcm_prepare(cap->handle);
+            /* Recovers from overruns and suspend; other errors are fatal. */
+            int err = snd_pcm_recover(cap->handle, (int)r, 1);
+            if (err < 0) return err;
+            if (++failures >= 5) return (int)r;
             continue;
         }
+        failures = 0;
         got += (int)r;
     }
     return got;
