@@ -98,3 +98,30 @@ void dsp_bands(const cpx *spec, int n, unsigned rate, float *bars, int cols) {
         bars[x] = to_level(p / (ref * ref));
     }
 }
+
+void dsp_levels(const float *x, int n, float *peak_db, float *rms_db) {
+    float peak = 0.0f, sum = 0.0f;
+    for (int i = 0; i < n; i++) {
+        float v = fabsf(x[i]);
+        if (v > peak) peak = v;
+        sum += v * v;
+    }
+    *peak_db = 20.0f * log10f(peak + EPS);
+    *rms_db = 10.0f * log10f(sum / (float)n + EPS);
+}
+
+float dsp_dominant_hz(const cpx *spec, int n, unsigned rate) {
+    int best = 1;
+    for (int k = 2; k < n / 2 - 1; k++)
+        if (power(spec[k]) > power(spec[best])) best = k;
+
+    /* Fit a parabola through the peak and its neighbours for sub-bin accuracy. */
+    float a = log10f(power(spec[best - 1]) + EPS);
+    float b = log10f(power(spec[best]) + EPS);
+    float c = log10f(power(spec[best + 1]) + EPS);
+    float d = a - 2.0f * b + c;
+    float shift = d < 0.0f ? 0.5f * (a - c) / d : 0.0f;
+    if (shift > 0.5f) shift = 0.5f;
+    if (shift < -0.5f) shift = -0.5f;
+    return ((float)best + shift) * (float)rate / (float)n;
+}
