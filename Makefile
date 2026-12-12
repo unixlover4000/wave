@@ -1,9 +1,9 @@
 CC ?= cc
 CFLAGS ?= -O2 -Wall -Wextra
 CFLAGS += -std=c11 -D_POSIX_C_SOURCE=200809L
-LDLIBS = -lasound -lncurses -lm
+LDLIBS = -lasound -lpulse -lncurses -lm
 
-SRC = src/main.c src/audio.c src/dsp.c src/ui.c
+SRC = src/main.c src/audio.c src/audio_pulse.c src/audio_alsa.c src/dsp.c src/ui.c
 
 wave: $(SRC) $(wildcard src/*.h)
 	$(CC) $(CFLAGS) $(SRC) -o $@ $(LDFLAGS) $(LDLIBS)
