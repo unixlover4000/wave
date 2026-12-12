@@ -19,7 +19,8 @@ void ui_draw(const char *header, const float *bars, int cols) {
     int max_h = rows - 2;
 
     erase();
-    mvaddstr(0, 0, header);
+    mvaddnstr(0, 0, header, cols);
+    mvhline(rows - 1, 0, '_', cols); /* baseline: visible even in silence */
     for (int x = 0; x < cols; x++) {
         int h = (int)lroundf(bars[x] * (float)max_h);
         if (h < 0) h = 0;

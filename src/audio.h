@@ -1,21 +1,22 @@
 #ifndef WAVE_AUDIO_H
 #define WAVE_AUDIO_H
 
-#include <alsa/asoundlib.h>
-#include <signal.h>
+#include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
-    snd_pcm_t *handle;
-    unsigned sample_rate;
-} capture_t;
+/* Mono S16 capture through PulseAudio (or PipeWire's Pulse server), falling
+ * back to ALSA when no sound server answers. Reads never block. */
+typedef struct audio audio_t;
 
-/* Open a mono S16 capture device. Exits with a message on failure. */
-void audio_open(capture_t *cap, const char *device, unsigned rate);
-/* Read up to frames samples; returns the number read, or a negative ALSA
- * error if the device cannot be recovered. */
-int audio_read(capture_t *cap, int16_t *dst, int frames,
-               const volatile sig_atomic_t *stop);
-void audio_close(capture_t *cap);
+/* Returns NULL and fills err on failure. */
+audio_t *audio_open(unsigned rate, char *err, size_t errlen);
+/* Copy the newest samples (at most max) into dst. Returns the number copied,
+ * 0 if none are waiting, or -1 if capture has failed. */
+int audio_read(audio_t *a, int16_t *dst, int max);
+/* What is being captured, e.g. "PipeWire: <sink>.monitor". */
+const char *audio_describe(const audio_t *a);
+const char *audio_error(const audio_t *a);
+unsigned audio_rate(const audio_t *a);
+void audio_close(audio_t *a);
 
 #endif
