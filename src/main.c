@@ -32,7 +32,7 @@ int main(void) {
     static float ring[FFT_N], win[FFT_N];
     static cpx spec[FFT_N];
     float *bars = NULL, *smooth = NULL;
-    int last_cols = 0, err = 0;
+    int last_cols = 0, err = 0, oom = 0;
 
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
@@ -64,6 +64,10 @@ int main(void) {
             free(smooth);
             bars = calloc((size_t)cols, sizeof(*bars));
             smooth = calloc((size_t)cols, sizeof(*smooth));
+            if (!bars || !smooth) {
+                oom = 1;
+                break;
+            }
             last_cols = cols;
         }
 
@@ -97,6 +101,10 @@ int main(void) {
     audio_close(&cap);
     free(bars);
     free(smooth);
+    if (oom) {
+        fprintf(stderr, "wave: out of memory\n");
+        return 1;
+    }
     if (err < 0) {
         fprintf(stderr, "wave: capture failed: %s\n", snd_strerror(err));
         return 1;
