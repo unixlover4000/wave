@@ -74,19 +74,27 @@ void dsp_bands(const cpx *spec, int n, unsigned rate, float *bars, int cols) {
         float f0 = FMIN * powf(fmax / FMIN, (float)x / (float)cols);
         float f1 = FMIN * powf(fmax / FMIN, (float)(x + 1) / (float)cols);
 
-        int b0 = (int)floorf(f0 * (float)n / (float)rate);
-        int b1 = (int)ceilf(f1 * (float)n / (float)rate);
-        if (b0 < 1) b0 = 1;
-        if (b1 > top) b1 = top;
-        if (b1 <= b0) b1 = b0 + 1;
-        if (b1 > top) b1 = top;
+        float binw = (float)rate / (float)n;
+        float p;
+        if (f1 - f0 < binw) {
+            /* Narrower than one bin: interpolate at the column's centre. */
+            float pos = sqrtf(f0 * f1) / binw;
+            int k = (int)pos;
+            if (k < 1) k = 1;
+            if (k > top - 1) k = top - 1;
+            float t = pos - (float)k;
+            if (t < 0.0f) t = 0.0f;
+            p = power(spec[k]) * (1.0f - t) + power(spec[k + 1]) * t;
+        } else {
+            int b0 = (int)floorf(f0 / binw);
+            int b1 = (int)ceilf(f1 / binw);
+            if (b0 < 1) b0 = 1;
+            if (b1 > top) b1 = top;
 
-        float acc = 0.0f;
-        int count = 0;
-        for (int k = b0; k <= b1; k++) {
-            acc += power(spec[k]);
-            count++;
+            float acc = 0.0f;
+            for (int k = b0; k <= b1; k++) acc += power(spec[k]);
+            p = acc / (float)(b1 - b0 + 1);
         }
-        bars[x] = to_level(count > 0 ? acc / (float)count / (ref * ref) : 0.0f);
+        bars[x] = to_level(p / (ref * ref));
     }
 }

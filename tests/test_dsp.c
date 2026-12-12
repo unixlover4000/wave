@@ -34,8 +34,18 @@ static void test_levels(void) {
     EXPECT(peak_level(1.0f) > peak_level(0.1f), "louder tone is taller");
 }
 
+static void test_low_columns_differ(void) {
+    static cpx spec[N];
+    float bars[COLS];
+    for (int k = 0; k < N; k++) spec[k] = (cpx){(float)k * 0.5f, 0.0f};
+    dsp_bands(spec, N, RATE, bars, COLS);
+    for (int x = 8; x < 20; x++)
+        EXPECT(bars[x] != bars[x - 1], "neighbouring low columns differ");
+}
+
 int main(void) {
     test_levels();
+    test_low_columns_differ();
     if (!failures) puts("all tests passed");
     return failures != 0;
 }
