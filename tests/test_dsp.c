@@ -43,8 +43,26 @@ static void test_low_columns_differ(void) {
         EXPECT(bars[x] != bars[x - 1], "neighbouring low columns differ");
 }
 
+static void test_telemetry(void) {
+    static float x[N], win[N];
+    static cpx spec[N];
+    float peak, rms;
+    dsp_hann(win, N);
+    for (int i = 0; i < N; i++) {
+        x[i] = 0.5f * sinf(2.0f * 3.14159265f * 1000.0f * (float)i / (float)RATE);
+        spec[i] = (cpx){x[i] * win[i], 0.0f};
+    }
+    dsp_levels(x, N, &peak, &rms);
+    EXPECT(fabsf(peak + 6.02f) < 0.1f, "peak of a half-scale sine is -6 dB");
+    EXPECT(fabsf(rms + 9.03f) < 0.1f, "rms of a half-scale sine is -9 dB");
+    dsp_fft(spec, N);
+    EXPECT(fabsf(dsp_dominant_hz(spec, N, RATE) - 1000.0f) < 5.0f,
+           "dominant frequency of a 1 kHz sine");
+}
+
 int main(void) {
     test_levels();
+    test_telemetry();
     test_low_columns_differ();
     if (!failures) puts("all tests passed");
     return failures != 0;
